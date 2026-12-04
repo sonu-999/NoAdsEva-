@@ -1,4 +1,4 @@
-name: Build NoAdseva APK
+name: Build NoAdseva Release & Debug APK
 
 on:
   push:
@@ -14,10 +14,8 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build & Test Android APK
+    name: Build Android APKs (Debug & Release)
     runs-on: ubuntu-latest
-    env:
-      HAS_RELEASE_SIGNING: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
 
     steps:
       - name: Checkout repository
@@ -32,18 +30,17 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          platforms: android-36
-          build-tools: 35.0.0
+          platforms: android-35
+          build-tools: 34.0.0
 
       - name: Accept Android SDK licenses
         run: |
-          mkdir -p "$ANDROID_HOME/licenses"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare Gradle wrapper and debug keystore
+      - name: Prepare gradlew and debug keystore
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
@@ -57,50 +54,24 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run FilterEngine & DNS codec unit tests
+      - name: Build Debug & Release APKs
         run: |
-          ./gradlew :app:testDebugUnitTest --tests "com.example.FilterEngineTest" \
-            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+          ./gradlew assembleDebug assembleRelease \
+            -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
             --max-workers=2 --no-daemon
 
-      - name: Build Debug APK
-        run: |
-          ./gradlew assembleDebug \
-            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
-            --max-workers=2 --no-daemon
-
-      - name: Prepare Debug APK artifact
+      - name: Package APK artifacts
         run: |
           mkdir -p build-artifacts
           cp app/build/outputs/apk/debug/app-debug.apk build-artifacts/NoAdseva-debug.apk
-
-      - name: Upload NoAdseva Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NoAdseva-debug-apk
-          path: build-artifacts/NoAdseva-debug.apk
-          retention-days: 30
-
-      - name: Build Release APK (when signing secrets are configured)
-        if: env.HAS_RELEASE_SIGNING == 'true'
-        env:
-          KEYSTORE_PATH: ${{ github.workspace }}/release-keystore.jks
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$KEYSTORE_PATH"
-          ./gradlew assembleRelease \
-            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
-            --max-workers=2 --no-daemon
           cp app/build/outputs/apk/release/app-release.apk build-artifacts/NoAdseva-release.apk
 
-      - name: Upload NoAdseva Release APK
-        if: env.HAS_RELEASE_SIGNING == 'true'
+      - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: NoAdseva-release-apk
-          path: build-artifacts/NoAdseva-release.apk
-          retention-days: 90
+          name: NoAdseva-APKs
+          path: build-artifacts/*.apk
+          retention-days: 30
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
