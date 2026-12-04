@@ -1,0 +1,6 @@
+{
+  "name": "ShieldAway",
+  "description": "Material 3 Expressive DNS ad and tracker blocker with real-time analysis charts and expanded AdAway filter lists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
