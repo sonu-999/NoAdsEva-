@@ -1,0 +1,7 @@
+NoAdseva is a Material 3 Expressive Android ads blocker and trackers blocker powered by AdAway hosts lists and a zero-root local DNS VPN filter.
+
+Features:
+* AdAway-Compatible Filter Engine: Blocks mobile ad networks, behavioral trackers, social pixels, OEM telemetry, and malware using AdAway Official Hosts, StevenBlack, Peter Lowe, Perflyst Android Tracking, and HaGeZi blocklists.
+* Real-Time Analysis Tab: Track blocked ads and trackers with interactive timeline charts, block rate gauge, category breakdown, top blocked domains, and live DNS query logs.
+* Material 3 Expressive UI: Wallpaper dynamic color (Material You), smooth spring transitions, custom adaptive icon, and adaptive tablet/phone navigation.
+* Custom Rules & Domain Inspector: Test any hostname against active lists and maintain personal allowlist or blocklist overrides.

@@ -1,6 +1,6 @@
 {
-  "name": "ShieldAway",
-  "description": "Material 3 Expressive DNS ad and tracker blocker with real-time analysis charts and expanded AdAway filter lists.",
+  "name": "NoAdseva",
+  "description": "NoAdseva is a Material 3 Expressive Android ads blocker and trackers blocker powered by AdAway hosts lists, local DNS filtering, and real-time traffic analysis charts.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

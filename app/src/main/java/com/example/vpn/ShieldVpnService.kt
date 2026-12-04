@@ -117,7 +117,7 @@ class ShieldVpnService : VpnService() {
 
         try {
             val builder = Builder()
-                .setSession("ShieldAway DNS Shield")
+                .setSession("NoAdseva DNS Shield")
                 .addAddress(VPN_ADDRESS, 24)
                 .addDnsServer(VPN_DNS_SERVER)
                 .addRoute(VPN_DNS_SERVER, 32)
@@ -254,7 +254,7 @@ class ShieldVpnService : VpnService() {
             if (existing == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "ShieldAway Protection",
+                    "NoAdseva Protection",
                     NotificationManager.IMPORTANCE_LOW,
                 ).apply {
                     description = getString(R.string.vpn_service_description)
@@ -281,7 +281,7 @@ class ShieldVpnService : VpnService() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_shield_notification)
-            .setContentTitle("ShieldAway Protection Active")
+            .setContentTitle("NoAdseva Protection Active")
             .setContentText("Filtering ads & trackers via AdAway rules")
             .setOngoing(true)
             .setContentIntent(openIntent)

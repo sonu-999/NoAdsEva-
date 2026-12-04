@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ShieldAway</string>
+    <string name="app_name">NoAdseva</string>
     <string name="vpn_service_description">Local DNS filtering to block ads, trackers, and telemetry</string>
     <string name="nav_shield">Shield</string>
     <string name="nav_analysis">Analysis</string>

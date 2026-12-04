@@ -262,7 +262,7 @@ class ShieldRepository(
             dao.updateSourceSyncInfo(source.id, source.domainCount, source.lastSyncedAt, "Syncing...")
             val request = Request.Builder()
                 .url(source.url)
-                .header("User-Agent", "ShieldAway-Android/1.0")
+                .header("User-Agent", "NoAdseva-Android/1.0")
                 .build()
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {

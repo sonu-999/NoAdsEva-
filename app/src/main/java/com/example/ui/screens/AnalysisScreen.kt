@@ -802,9 +802,9 @@ private fun AnalysisEmptyStateCard(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (isVpnRunning) {
-                    "ShieldAway is actively listening. Browse the web or use other apps to see real-time ad & tracker charts populate here."
+                    "NoAdseva is actively listening. Browse the web or use other apps to see real-time ad & tracker charts populate here."
                 } else {
-                    "Enable the ShieldAway DNS tunnel or inspect a domain on the Shield tab to start recording real-time blocking analytics."
+                    "Enable the NoAdseva DNS tunnel or inspect a domain on the Shield tab to start recording real-time blocking analytics."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

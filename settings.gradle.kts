@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "ShieldAway"
+rootProject.name = "NoAdseva"
 
 include(":app")
