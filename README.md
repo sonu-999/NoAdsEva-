@@ -2,7 +2,7 @@
   <img src=".github/assets/noadseva-icon.png" alt="NoAdseva app icon" width="112" height="112" />
   <h1>NoAdseva</h1>
   <p><strong>An on-device DNS shield for Android.</strong></p>
-  <p>Block unwanted ad, tracking, and telemetry domains across your device — no root required.</p>
+  <p>Block unwanted ads, trackers, and telemetry across your device — no root required.</p>
   <p>
     <a href="https://github.com/sonu-999/NoAdsEva-/releases/latest/download/app-release.apk">Download latest APK</a>
     ·
