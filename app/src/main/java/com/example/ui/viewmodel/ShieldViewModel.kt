@@ -10,6 +10,8 @@ import com.example.data.local.UserRuleEntity
 import com.example.data.preferences.ShieldSettings
 import com.example.domain.engine.DomainEvaluation
 import com.example.domain.model.AnalysisTimeRange
+import com.example.domain.model.AppColorPalette
+import com.example.domain.model.SurfaceMode
 import com.example.domain.model.ThemeModePreference
 import com.example.domain.model.TrackerCategory
 import com.example.domain.model.UpstreamDnsProvider
@@ -238,6 +240,42 @@ class ShieldViewModel(application: Application) : AndroidViewModel(application) 
     fun setThemeMode(mode: ThemeModePreference) {
         viewModelScope.launch {
             preferences.setThemeMode(mode)
+        }
+    }
+
+    fun setSurfaceMode(mode: SurfaceMode) {
+        viewModelScope.launch {
+            preferences.setSurfaceMode(mode)
+        }
+    }
+
+    fun setColorPalette(palette: AppColorPalette) {
+        viewModelScope.launch {
+            preferences.setColorPalette(palette)
+        }
+    }
+
+    fun setGlassBlurIntensity(intensity: Float) {
+        viewModelScope.launch {
+            preferences.setGlassBlurIntensity(intensity)
+        }
+    }
+
+    fun setGlassTintIntensity(intensity: Float) {
+        viewModelScope.launch {
+            preferences.setGlassTintIntensity(intensity)
+        }
+    }
+
+    fun setAmoledAmbientGlow(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setAmoledAmbientGlow(enabled)
+        }
+    }
+
+    fun setReducedMotion(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setReducedMotion(enabled)
         }
     }
 

@@ -50,7 +50,8 @@ object ExpressiveMotion {
         stiffness = 500f,
     )
 
-    fun screenEnter(forward: Boolean = true): EnterTransition {
+    fun screenEnter(forward: Boolean = true, reducedMotion: Boolean = false): EnterTransition {
+        if (reducedMotion) return fadeIn(animationSpec = tween(90))
         val offsetSpec = spatialDefault<IntOffset>()
         val floatSpec = spatialDefault<Float>()
         val direction = if (forward) 1 else -1
@@ -62,7 +63,8 @@ object ExpressiveMotion {
         )
     }
 
-    fun screenExit(forward: Boolean = true): ExitTransition {
+    fun screenExit(forward: Boolean = true, reducedMotion: Boolean = false): ExitTransition {
+        if (reducedMotion) return fadeOut(animationSpec = tween(70))
         val offsetSpec = spatialDefault<IntOffset>()
         val floatSpec = spatialDefault<Float>()
         val direction = if (forward) -1 else 1

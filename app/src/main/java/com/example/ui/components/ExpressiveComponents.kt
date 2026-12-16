@@ -57,6 +57,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.ExpressiveMotion
+import com.example.ui.theme.LocalLiquidGlassStyle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -72,25 +73,33 @@ fun ExpressiveLoadingIndicator(
     color: Color = MaterialTheme.colorScheme.primary,
     containerColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
 ) {
-    val transition = rememberInfiniteTransition(label = "expressive_loader")
-    val angle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "rotation",
-    )
-    val morph by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "morph",
-    )
+    val glassStyle = LocalLiquidGlassStyle.current
+    val angle: Float
+    val morph: Float
+    if (glassStyle.reducedMotion) {
+        angle = 0f
+        morph = 0.45f
+    } else {
+        val transition = rememberInfiniteTransition(label = "expressive_loader")
+        angle = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2800, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "rotation",
+        ).value
+        morph = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1400),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "morph",
+        ).value
+    }
 
     Box(
         modifier = modifier
@@ -144,11 +153,12 @@ fun ExpressiveSplitButton(
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
-        Surface(
+        LiquidGlassSurface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
+            tintColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            tonalElevation = 2.dp,
+            accentGlowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+            elevated = true,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -164,7 +174,7 @@ fun ExpressiveSplitButton(
                         bottomEnd = 6.dp,
                     ),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     ),
                     contentPadding = PaddingValues(start = 16.dp, end = 12.dp),
@@ -200,7 +210,7 @@ fun ExpressiveSplitButton(
                         bottomEnd = 24.dp,
                     ),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     ),
                     contentPadding = PaddingValues(horizontal = 12.dp),
@@ -208,17 +218,10 @@ fun ExpressiveSplitButton(
                         .height(48.dp)
                         .testTag("${testTagPrefix}_menu"),
                 ) {
-                    val chevronRotation by animateFloatAsState(
-                        targetValue = if (expanded) 180f else 0f,
-                        animationSpec = ExpressiveMotion.spatialFast(),
-                        label = "chevron",
-                    )
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "More options",
-                        modifier = Modifier.size(20.dp).let { mod ->
-                            mod.scale(1f)
-                        },
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -252,28 +255,47 @@ fun ExpressiveInteractiveCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    accentGlowColor: Color? = null,
     shape: Shape = MaterialTheme.shapes.large,
     tonalElevation: Dp = 1.dp,
+    useLiquidGlass: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val glassStyle = LocalLiquidGlassStyle.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.975f else 1f,
-        animationSpec = ExpressiveMotion.spatialFast(),
+        targetValue = if (pressed && !glassStyle.reducedMotion) 0.975f else 1f,
+        animationSpec = if (glassStyle.reducedMotion) tween(0) else ExpressiveMotion.spatialFast(),
         label = "card_press_scale",
     )
 
-    Surface(
-        onClick = onClick,
-        interactionSource = interactionSource,
-        shape = shape,
-        color = containerColor,
-        contentColor = contentColor,
-        tonalElevation = tonalElevation,
-        modifier = modifier.scale(scale),
-        content = content,
-    )
+    if (useLiquidGlass) {
+        LiquidGlassSurface(
+            modifier = modifier.scale(scale),
+            shape = shape,
+            tintColor = containerColor,
+            contentColor = contentColor,
+            accentGlowColor = accentGlowColor,
+            onClick = onClick,
+            interactionSource = interactionSource,
+        ) {
+            content()
+        }
+    } else {
+        Surface(
+            onClick = onClick,
+            interactionSource = interactionSource,
+            shape = shape,
+            color = containerColor,
+            contentColor = contentColor,
+            tonalElevation = tonalElevation,
+            modifier = modifier
+                .scale(scale)
+                .liquidGlassBorder(shape = shape),
+            content = content,
+        )
+    }
 }
 
 /**
@@ -287,20 +309,31 @@ fun AnimatedCounterText(
     modifier: Modifier = Modifier,
     suffix: String = "",
 ) {
+    val glassStyle = LocalLiquidGlassStyle.current
     val formatted = remember(count, suffix) {
         val numStr = String.format("%,d", count)
         if (suffix.isEmpty()) numStr else "$numStr$suffix"
     }
-    AnimatedContent(
-        targetState = formatted,
-        transitionSpec = {
-            (slideInVertically(ExpressiveMotion.spatialFast()) { -it / 3 } + fadeIn()) togetherWith
-                (slideOutVertically(ExpressiveMotion.spatialFast()) { it / 3 } + fadeOut())
-        },
-        label = "counter_anim",
-        modifier = modifier,
-    ) { value ->
-        Text(text = value, style = style, color = color, maxLines = 1)
+    if (glassStyle.reducedMotion) {
+        Text(
+            text = formatted,
+            style = style,
+            color = color,
+            maxLines = 1,
+            modifier = modifier,
+        )
+    } else {
+        AnimatedContent(
+            targetState = formatted,
+            transitionSpec = {
+                (slideInVertically(ExpressiveMotion.spatialFast()) { -it / 3 } + fadeIn()) togetherWith
+                    (slideOutVertically(ExpressiveMotion.spatialFast()) { it / 3 } + fadeOut())
+            },
+            label = "counter_anim",
+            modifier = modifier,
+        ) { value ->
+            Text(text = value, style = style, color = color, maxLines = 1)
+        }
     }
 }
 

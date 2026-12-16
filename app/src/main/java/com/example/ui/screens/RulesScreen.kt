@@ -50,9 +50,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.example.data.local.UserRuleEntity
 import com.example.domain.engine.FilterEngine
 import com.example.ui.components.CategoryBadgePill
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.liquidGlassBorder
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalShieldSemanticColors
 
@@ -141,9 +144,10 @@ fun RulesScreen(
 
             if (filteredRules.isEmpty()) {
                 item {
-                    Surface(
+                    LiquidGlassSurface(
                         shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        elevated = true,
+                        accentGlowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -180,7 +184,9 @@ fun RulesScreen(
                         shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         tonalElevation = 1.dp,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .liquidGlassBorder(MaterialTheme.shapes.medium),
                     ) {
                         Row(
                             modifier = Modifier
@@ -234,16 +240,28 @@ fun RulesScreen(
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = { showAddDialog = true },
-            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-            text = { Text("Add Rule") },
+        LiquidGlassSurface(
             shape = CircleShape,
+            tintColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            accentGlowColor = MaterialTheme.colorScheme.primary,
+            elevated = true,
+            onClick = { showAddDialog = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(20.dp)
+                .height(52.dp)
                 .testTag("add_custom_rule_fab"),
-        )
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Add Rule", style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 
     AnimatedVisibility(visible = showAddDialog, enter = fadeIn(), exit = fadeOut()) {
@@ -270,12 +288,18 @@ private fun AddRuleDialog(
     var ruleType by remember { mutableStateOf("BLOCK") }
     val isValidDomain = remember(domain) { FilterEngine.normalizeDomain(domain) != null }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = MaterialTheme.shapes.large,
-        title = { Text("Add Domain Rule", style = MaterialTheme.typography.headlineSmall) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Dialog(onDismissRequest = onDismiss) {
+        LiquidGlassSurface(
+            shape = MaterialTheme.shapes.extraLarge,
+            elevated = true,
+            accentGlowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Add Domain Rule", style = MaterialTheme.typography.headlineSmall)
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     listOf("BLOCK" to "Block", "ALLOW" to "Allow").forEachIndexed { idx, (type, label) ->
                         SegmentedButton(
@@ -309,22 +333,28 @@ private fun AddRuleDialog(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                Spacer(Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Cancel")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { onConfirm(domain, ruleType, note) },
+                        enabled = isValidDomain,
+                        shape = CircleShape,
+                        modifier = Modifier.testTag("save_rule_button"),
+                    ) {
+                        Text("Save Rule")
+                    }
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(domain, ruleType, note) },
-                enabled = isValidDomain,
-                shape = CircleShape,
-                modifier = Modifier.testTag("save_rule_button"),
-            ) {
-                Text("Save Rule")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        },
-    )
+        }
+    }
 }

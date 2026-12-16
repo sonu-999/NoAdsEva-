@@ -99,6 +99,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.preferences.ShieldSettings
 import com.example.domain.engine.DomainEvaluation
+import com.example.domain.model.SurfaceMode
 import com.example.domain.model.ThemeModePreference
 import com.example.domain.model.UpstreamDnsProvider
 import com.example.ui.components.AnimatedCounterText
@@ -106,9 +107,12 @@ import com.example.ui.components.CategoryBadgePill
 import com.example.ui.components.ExpressiveInteractiveCard
 import com.example.ui.components.ExpressiveLoadingIndicator
 import com.example.ui.components.ExpressiveSplitButton
+import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.components.SplitActionOption
+import com.example.ui.components.liquidGlassBorder
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalLiquidGlassStyle
 import com.example.ui.theme.LocalShieldSemanticColors
 import kotlin.math.PI
 import kotlin.math.cos
@@ -133,8 +137,10 @@ fun ShieldScreen(
     onAddRule: (domain: String, ruleType: String) -> Unit,
     onNavigateToAnalysis: () -> Unit,
     onNavigateToFilters: () -> Unit,
+    onNavigateToThemeStudio: () -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
     onSetThemeMode: (ThemeModePreference) -> Unit,
+    onSetSurfaceMode: (SurfaceMode) -> Unit,
     onSetUpstreamDns: (UpstreamDnsProvider) -> Unit,
     onSetZeroIpResponse: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -143,6 +149,7 @@ fun ShieldScreen(
     var showAppearanceSheet by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val semantic = LocalShieldSemanticColors.current
+    val glassStyle = LocalLiquidGlassStyle.current
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -197,16 +204,48 @@ fun ShieldScreen(
                     )
                 }
 
-                FilledTonalIconButton(
-                    onClick = { showAppearanceSheet = true },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("appearance_settings_button"),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Theme and DNS settings",
-                    )
+                    LiquidGlassSurface(
+                        shape = CircleShape,
+                        elevated = true,
+                        accentGlowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = onNavigateToThemeStudio,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("theme_studio_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Palette,
+                                contentDescription = "Open Theme & Glass Studio",
+                            )
+                        }
+                    }
+
+                    LiquidGlassSurface(
+                        shape = CircleShape,
+                        elevated = true,
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { showAppearanceSheet = true },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("appearance_settings_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = "Theme and DNS settings",
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -260,8 +299,9 @@ fun ShieldScreen(
             ) {
                 ExpressiveInteractiveCard(
                     onClick = onNavigateToAnalysis,
-                    containerColor = semantic.blockedContainer.copy(alpha = 0.65f),
+                    containerColor = semantic.blockedContainer.copy(alpha = 0.58f),
                     contentColor = MaterialTheme.colorScheme.onSurface,
+                    accentGlowColor = semantic.blockedAccent,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("shield_blocked_summary_card"),
@@ -301,8 +341,9 @@ fun ShieldScreen(
 
                 ExpressiveInteractiveCard(
                     onClick = onNavigateToFilters,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.62f),
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    accentGlowColor = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("shield_rules_summary_card"),
@@ -388,10 +429,9 @@ fun ShieldScreen(
 
         // Interactive Domain Inspector (Live Engine Verification)
         item {
-            Surface(
+            LiquidGlassSurface(
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                tonalElevation = 1.dp,
+                elevated = false,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -511,11 +551,21 @@ fun ShieldScreen(
             onDismissRequest = { showAppearanceSheet = false },
             sheetState = sheetState,
             shape = MaterialTheme.shapes.extraLarge,
+            containerColor = if (glassStyle.isAmoled) {
+                Color(0xFF0A0B10)
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
         ) {
             AppearanceAndDnsSheetContent(
                 settings = settings,
+                onOpenThemeStudio = {
+                    showAppearanceSheet = false
+                    onNavigateToThemeStudio()
+                },
                 onSetDynamicColor = onSetDynamicColor,
                 onSetThemeMode = onSetThemeMode,
+                onSetSurfaceMode = onSetSurfaceMode,
                 onSetUpstreamDns = onSetUpstreamDns,
                 onSetZeroIpResponse = onSetZeroIpResponse,
             )
@@ -534,13 +584,14 @@ private fun HeroShieldCard(
     onReloadEngine: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val glassStyle = LocalLiquidGlassStyle.current
     val containerColor by animateColorAsState(
         targetValue = if (isVpnRunning) {
-            MaterialTheme.colorScheme.primaryContainer
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (glassStyle.isAmoled) 0.58f else 0.72f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            glassStyle.glassFillElevated
         },
-        animationSpec = ExpressiveMotion.effectsDefault(),
+        animationSpec = if (glassStyle.reducedMotion) tween(0) else ExpressiveMotion.effectsDefault(),
         label = "hero_container_color",
     )
     val contentColor by animateColorAsState(
@@ -549,21 +600,22 @@ private fun HeroShieldCard(
         } else {
             MaterialTheme.colorScheme.onSurface
         },
-        animationSpec = ExpressiveMotion.effectsDefault(),
+        animationSpec = if (glassStyle.reducedMotion) tween(0) else ExpressiveMotion.effectsDefault(),
         label = "hero_content_color",
     )
 
     val cornerRadius by animateDpAsState(
         targetValue = if (isVpnRunning) 36.dp else 28.dp,
-        animationSpec = ExpressiveMotion.spatialDefault(),
+        animationSpec = if (glassStyle.reducedMotion) tween(0) else ExpressiveMotion.spatialDefault(),
         label = "hero_corner_morph",
     )
 
-    Surface(
+    LiquidGlassSurface(
         shape = RoundedCornerShape(cornerRadius),
-        color = containerColor,
+        tintColor = containerColor,
         contentColor = contentColor,
-        tonalElevation = if (isVpnRunning) 4.dp else 1.dp,
+        accentGlowColor = if (isVpnRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f),
+        elevated = true,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -687,33 +739,41 @@ private fun ExpressiveShieldOrb(
     isProtected: Boolean,
     onClick: () -> Unit,
 ) {
+    val glassStyle = LocalLiquidGlassStyle.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.92f else 1f,
-        animationSpec = ExpressiveMotion.spatialFast(),
+        targetValue = if (pressed && !glassStyle.reducedMotion) 0.92f else 1f,
+        animationSpec = if (glassStyle.reducedMotion) tween(0) else ExpressiveMotion.spatialFast(),
         label = "orb_press",
     )
 
-    val infiniteTransition = rememberInfiniteTransition(label = "orb_pulse")
-    val pulse by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "pulse_ring",
-    )
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 14000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "scallop_rot",
-    )
+    val pulse: Float
+    val rotation: Float
+    if (glassStyle.reducedMotion) {
+        pulse = 0.25f
+        rotation = 0f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "orb_pulse")
+        pulse = infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2400, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "pulse_ring",
+        ).value
+        rotation = infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 14000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "scallop_rot",
+        ).value
+    }
 
     val orbColor by animateColorAsState(
         targetValue = if (isProtected) {
@@ -910,8 +970,10 @@ private fun DomainEvaluationBanner(
 @Composable
 private fun AppearanceAndDnsSheetContent(
     settings: ShieldSettings,
+    onOpenThemeStudio: () -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
     onSetThemeMode: (ThemeModePreference) -> Unit,
+    onSetSurfaceMode: (SurfaceMode) -> Unit,
     onSetUpstreamDns: (UpstreamDnsProvider) -> Unit,
     onSetZeroIpResponse: (Boolean) -> Unit,
 ) {
@@ -920,7 +982,7 @@ private fun AppearanceAndDnsSheetContent(
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
             .padding(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -932,10 +994,49 @@ private fun AppearanceAndDnsSheetContent(
             Text("Appearance & DNS", style = MaterialTheme.typography.headlineSmall)
         }
 
+        // Launch Full Theme & Glass Studio Card
+        LiquidGlassSurface(
+            shape = MaterialTheme.shapes.large,
+            tintColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            accentGlowColor = MaterialTheme.colorScheme.primary,
+            onClick = onOpenThemeStudio,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("sheet_open_theme_studio"),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Theme & Glass Studio",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "${settings.surfaceMode.label} • ${settings.colorPalette.label} • Open Studio",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.Palette,
+                    contentDescription = "Open Theme & Glass Studio",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+
         // Dynamic Wallpaper Color Toggle
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.liquidGlassBorder(MaterialTheme.shapes.medium),
         ) {
             Row(
                 modifier = Modifier
@@ -947,7 +1048,7 @@ private fun AppearanceAndDnsSheetContent(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Wallpaper Dynamic Color", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "Adapt Material 3 palette from your Android wallpaper",
+                        "Adapt Material You palette from your Android wallpaper",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -961,25 +1062,34 @@ private fun AppearanceAndDnsSheetContent(
             }
         }
 
-        // Theme Mode Segmented Buttons
+        // Quick Surface Mode Segmented Buttons
         Column {
             Text(
-                text = "Theme Mode",
+                text = "Surface Mode",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                ThemeModePreference.entries.forEachIndexed { idx, mode ->
+                SurfaceMode.entries.forEachIndexed { idx, mode ->
                     SegmentedButton(
-                        selected = settings.themeMode == mode,
-                        onClick = { onSetThemeMode(mode) },
+                        selected = settings.surfaceMode == mode,
+                        onClick = { onSetSurfaceMode(mode) },
                         shape = SegmentedButtonDefaults.itemShape(
                             index = idx,
-                            count = ThemeModePreference.entries.size,
+                            count = SurfaceMode.entries.size,
                         ),
                     ) {
-                        Text(mode.label)
+                        Text(
+                            text = when (mode) {
+                                SurfaceMode.PURE_BLACK_AMOLED -> "AMOLED"
+                                SurfaceMode.FROST_WHITE -> "Frost"
+                                SurfaceMode.DEEP_SLATE_DARK -> "Slate"
+                                SurfaceMode.SYSTEM_ADAPTIVE -> "Auto"
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -1023,6 +1133,7 @@ private fun AppearanceAndDnsSheetContent(
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.liquidGlassBorder(MaterialTheme.shapes.medium),
         ) {
             Row(
                 modifier = Modifier

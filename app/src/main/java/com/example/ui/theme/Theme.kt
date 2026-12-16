@@ -4,110 +4,77 @@ import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-
-private val DarkColorScheme = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = DarkOnPrimary,
-    primaryContainer = DarkPrimaryContainer,
-    onPrimaryContainer = DarkOnPrimaryContainer,
-    secondary = DarkSecondary,
-    onSecondary = DarkOnSecondary,
-    secondaryContainer = DarkSecondaryContainer,
-    onSecondaryContainer = DarkOnSecondaryContainer,
-    tertiary = DarkTertiary,
-    onTertiary = DarkOnTertiary,
-    tertiaryContainer = DarkTertiaryContainer,
-    onTertiaryContainer = DarkOnTertiaryContainer,
-    error = DarkError,
-    onError = DarkOnError,
-    errorContainer = DarkErrorContainer,
-    onErrorContainer = DarkOnErrorContainer,
-    background = DarkBackground,
-    onBackground = DarkOnBackground,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    outline = DarkOutline,
-    outlineVariant = DarkOutlineVariant,
-    surfaceContainerLowest = DarkSurfaceContainerLowest,
-    surfaceContainerLow = DarkSurfaceContainerLow,
-    surfaceContainer = DarkSurfaceContainer,
-    surfaceContainerHigh = DarkSurfaceContainerHigh,
-    surfaceContainerHighest = DarkSurfaceContainerHighest,
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = LightPrimary,
-    onPrimary = LightOnPrimary,
-    primaryContainer = LightPrimaryContainer,
-    onPrimaryContainer = LightOnPrimaryContainer,
-    secondary = LightSecondary,
-    onSecondary = LightOnSecondary,
-    secondaryContainer = LightSecondaryContainer,
-    onSecondaryContainer = LightOnSecondaryContainer,
-    tertiary = LightTertiary,
-    onTertiary = LightOnTertiary,
-    tertiaryContainer = LightTertiaryContainer,
-    onTertiaryContainer = LightOnTertiaryContainer,
-    error = LightError,
-    onError = LightOnError,
-    errorContainer = LightErrorContainer,
-    onErrorContainer = LightOnErrorContainer,
-    background = LightBackground,
-    onBackground = LightOnBackground,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    outline = LightOutline,
-    outlineVariant = LightOutlineVariant,
-    surfaceContainerLowest = LightSurfaceContainerLowest,
-    surfaceContainerLow = LightSurfaceContainerLow,
-    surfaceContainer = LightSurfaceContainer,
-    surfaceContainerHigh = LightSurfaceContainerHigh,
-    surfaceContainerHighest = LightSurfaceContainerHighest,
-)
+import com.example.domain.model.AppColorPalette
+import com.example.domain.model.SurfaceMode
 
 @Composable
 fun ShieldAwayTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
+    surfaceMode: SurfaceMode = if (darkTheme) SurfaceMode.PURE_BLACK_AMOLED else SurfaceMode.FROST_WHITE,
+    colorPalette: AppColorPalette = if (dynamicColor) AppColorPalette.MATERIAL_YOU else AppColorPalette.DYNAMIC_ACCENT,
+    isShieldActive: Boolean = false,
+    glassBlurIntensity: Float = 0.72f,
+    glassTintIntensity: Float = 0.50f,
+    amoledAmbientGlow: Boolean = true,
+    reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val systemDark = isSystemInDarkTheme()
+    val resolvedIsDark = when (surfaceMode) {
+        SurfaceMode.PURE_BLACK_AMOLED -> true
+        SurfaceMode.DEEP_SLATE_DARK -> true
+        SurfaceMode.FROST_WHITE -> false
+        SurfaceMode.SYSTEM_ADAPTIVE -> systemDark
     }
 
-    val semanticColors = if (darkTheme) DarkShieldSemanticColors else LightShieldSemanticColors
+    val colorScheme = resolveColorScheme(
+        context = context,
+        palette = colorPalette,
+        surfaceMode = surfaceMode,
+        resolvedIsDark = resolvedIsDark,
+        isShieldActive = isShieldActive,
+    )
+
+    val semanticColors = resolveSemanticColors(
+        palette = colorPalette,
+        isDark = resolvedIsDark,
+    )
+
+    val glassStyle = buildLiquidGlassStyle(
+        colorScheme = colorScheme,
+        surfaceMode = surfaceMode,
+        colorPalette = colorPalette,
+        resolvedIsDark = resolvedIsDark,
+        blurIntensity = glassBlurIntensity,
+        tintIntensity = glassTintIntensity,
+        amoledAmbientGlow = amoledAmbientGlow,
+        reducedMotion = reducedMotion,
+        isShieldActive = isShieldActive,
+    )
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !resolvedIsDark
+                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !resolvedIsDark
             }
         }
     }
 
-    CompositionLocalProvider(LocalShieldSemanticColors provides semanticColors) {
+    CompositionLocalProvider(
+        LocalShieldSemanticColors provides semanticColors,
+        LocalLiquidGlassStyle provides glassStyle,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

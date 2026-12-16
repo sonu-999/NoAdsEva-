@@ -74,8 +74,11 @@ import com.example.domain.model.AnalysisTimeRange
 import com.example.domain.model.TrackerCategory
 import com.example.ui.components.AnimatedCounterText
 import com.example.ui.components.CategoryBadgePill
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.liquidGlassBorder
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalLiquidGlassStyle
 import com.example.ui.theme.LocalShieldSemanticColors
 import com.example.ui.theme.ShieldSemanticColors
 import com.example.ui.viewmodel.AnalysisUiState
@@ -168,9 +171,10 @@ fun AnalysisScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Surface(
+                LiquidGlassSurface(
                     shape = MaterialTheme.shapes.large,
-                    color = semantic.blockedContainer.copy(alpha = 0.6f),
+                    tintColor = semantic.blockedContainer.copy(alpha = 0.56f),
+                    accentGlowColor = semantic.blockedAccent,
                     modifier = Modifier
                         .weight(1.25f)
                         .testTag("analysis_blocked_kpi_card"),
@@ -196,9 +200,10 @@ fun AnalysisScreen(
                     }
                 }
 
-                Surface(
+                LiquidGlassSurface(
                     shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    elevated = true,
+                    accentGlowColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("analysis_rate_gauge_card"),
@@ -254,10 +259,9 @@ fun AnalysisScreen(
             // Top Blocked Domains
             if (uiState.topBlockedDomains.isNotEmpty()) {
                 item {
-                    Surface(
+                    LiquidGlassSurface(
                         shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 1.dp,
+                        elevated = false,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -337,16 +341,21 @@ fun AnalysisScreen(
 
 @Composable
 private fun LiveStatusSubtitle(isVpnRunning: Boolean) {
-    val infiniteTransition = rememberInfiniteTransition(label = "live_dot")
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "dot_alpha",
-    )
+    val glassStyle = LocalLiquidGlassStyle.current
+    val alpha = if (glassStyle.reducedMotion) {
+        0.85f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "live_dot")
+        infiniteTransition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "dot_alpha",
+        ).value
+    }
     val semantic = LocalShieldSemanticColors.current
     val dotColor by animateColorAsState(
         targetValue = if (isVpnRunning) semantic.protectedAccent else MaterialTheme.colorScheme.outline,
@@ -433,10 +442,10 @@ private fun BlockingActivityChartCard(
         label = "chart_grow",
     )
 
-    Surface(
+    LiquidGlassSurface(
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        elevated = false,
+        accentGlowColor = blockedColor.copy(alpha = 0.35f),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("blocking_activity_chart_card"),
@@ -634,10 +643,9 @@ private fun CategoryBreakdownCard(
     stats: List<CategoryStatItem>,
     semantic: ShieldSemanticColors,
 ) {
-    Surface(
+    LiquidGlassSurface(
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        elevated = false,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("category_breakdown_card"),
@@ -719,6 +727,7 @@ private fun DnsQueryLogRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
+            .liquidGlassBorder(MaterialTheme.shapes.medium)
             .clickable { if (isBlocked) onAllowDomain() else onBlockDomain() },
     ) {
         Row(
@@ -766,10 +775,10 @@ private fun AnalysisEmptyStateCard(
     isVpnRunning: Boolean,
     onToggleVpn: () -> Unit,
 ) {
-    Surface(
+    LiquidGlassSurface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
+        elevated = true,
+        accentGlowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("analysis_empty_state"),

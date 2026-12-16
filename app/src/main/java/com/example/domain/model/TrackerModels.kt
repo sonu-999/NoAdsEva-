@@ -56,3 +56,26 @@ enum class ThemeModePreference(val label: String) {
     LIGHT("Light"),
     DARK("Dark"),
 }
+
+enum class SurfaceMode(
+    val label: String,
+    val subtitle: String,
+) {
+    PURE_BLACK_AMOLED("AMOLED", "True #000000 pitch-black base"),
+    FROST_WHITE("Frost White", "Clean bright optical glass"),
+    DEEP_SLATE_DARK("Deep Slate", "Rich midnight slate dark"),
+    SYSTEM_ADAPTIVE("Adaptive", "Follows system light or dark"),
+}
+
+enum class AppColorPalette(
+    val label: String,
+    val subtitle: String,
+) {
+    DYNAMIC_ACCENT("App Accent", "Adapts to shield protection state"),
+    MATERIAL_YOU("Material You", "Dynamic wallpaper palette"),
+    CATPPUCCIN("Catppuccin", "Mocha & Latte pastel harmony"),
+    TOKYO_NIGHT("Tokyo Night", "Neon indigo, cyan & violet"),
+    NORD("Nord", "Arctic frost blue & aurora"),
+    DRACULA("Dracula", "Vibrant violet, pink & cyan"),
+    GRUVBOX("Gruvbox", "Warm retro amber & sage"),
+}

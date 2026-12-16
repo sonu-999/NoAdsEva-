@@ -47,10 +47,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.example.data.local.FilterSourceEntity
 import com.example.ui.components.AnimatedCounterText
 import com.example.ui.components.CategoryBadgePill
 import com.example.ui.components.ExpressiveLoadingIndicator
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.liquidGlassBorder
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -95,10 +98,12 @@ fun FiltersScreen(
 
             // Summary + Sync All Banner
             item {
-                Surface(
+                LiquidGlassSurface(
                     shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    tintColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.68f),
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    accentGlowColor = MaterialTheme.colorScheme.primary,
+                    elevated = true,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -160,16 +165,28 @@ fun FiltersScreen(
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = { showAddDialog = true },
-            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-            text = { Text("Add Hosts URL") },
+        LiquidGlassSurface(
             shape = CircleShape,
+            tintColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            accentGlowColor = MaterialTheme.colorScheme.primary,
+            elevated = true,
+            onClick = { showAddDialog = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(20.dp)
+                .height(52.dp)
                 .testTag("add_filter_source_fab"),
-        )
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Add Hosts URL", style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 
     AnimatedVisibility(visible = showAddDialog, enter = fadeIn(), exit = fadeOut()) {
@@ -205,6 +222,7 @@ private fun FilterSourceCard(
         tonalElevation = if (source.isEnabled) 2.dp else 0.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .liquidGlassBorder(MaterialTheme.shapes.large)
             .testTag("filter_source_card_${source.id}"),
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -326,12 +344,18 @@ private fun AddFilterSourceDialog(
         url.startsWith("https://", ignoreCase = true) && url.length > 12
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = MaterialTheme.shapes.large,
-        title = { Text("Add Hosts Source", style = MaterialTheme.typography.headlineSmall) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Dialog(onDismissRequest = onDismiss) {
+        LiquidGlassSurface(
+            shape = MaterialTheme.shapes.extraLarge,
+            elevated = true,
+            accentGlowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Add Hosts Source", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     text = "Paste a raw GitHub or hosts-format blocklist URL (supports 0.0.0.0, 127.0.0.1, and ||domain^ syntax).",
                     style = MaterialTheme.typography.bodySmall,
@@ -354,21 +378,25 @@ private fun AddFilterSourceDialog(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Cancel")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { onConfirm(name, url) },
+                        enabled = isValid,
+                        shape = CircleShape,
+                    ) {
+                        Text("Add & Sync")
+                    }
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(name, url) },
-                enabled = isValid,
-                shape = CircleShape,
-            ) {
-                Text("Add & Sync")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        },
-    )
+        }
+    }
 }

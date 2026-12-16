@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -31,25 +30,18 @@ import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Rule
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -60,15 +52,22 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.domain.model.ThemeModePreference
+import com.example.domain.model.SurfaceMode
+import com.example.ui.components.AmbientGlassBackdrop
+import com.example.ui.components.GlassNavDestination
+import com.example.ui.components.LiquidGlassNavigationBar
+import com.example.ui.components.LiquidGlassNavigationRail
 import com.example.ui.screens.AnalysisScreen
 import com.example.ui.screens.FiltersScreen
 import com.example.ui.screens.RulesScreen
 import com.example.ui.screens.ShieldScreen
+import com.example.ui.screens.ThemeGlassStudioScreen
 import com.example.ui.theme.ExpressiveMotion
 import com.example.ui.theme.ShieldAwayTheme
 import com.example.ui.viewmodel.ShieldViewModel
 import com.example.vpn.ShieldVpnService
+
+private const val ROUTE_THEME_STUDIO = "theme_studio"
 
 private enum class TopLevelRoute(
     val route: String,
@@ -83,7 +82,7 @@ private enum class TopLevelRoute(
     RULES("rules", R.string.nav_rules, Icons.Rounded.Rule, Icons.Outlined.Rule, 3);
 
     companion object {
-        fun orderOf(route: String?): Int = entries.firstOrNull { it.route == route }?.order ?: 0
+        fun orderOf(route: String?): Int = entries.firstOrNull { it.route == route }?.order ?: 4
     }
 }
 
@@ -94,16 +93,24 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: ShieldViewModel = viewModel()
             val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val isVpnRunning by viewModel.isVpnRunning.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()
-            val useDarkTheme = when (settings.themeMode) {
-                ThemeModePreference.SYSTEM -> systemDark
-                ThemeModePreference.LIGHT -> false
-                ThemeModePreference.DARK -> true
+            val resolvedDark = when (settings.surfaceMode) {
+                SurfaceMode.PURE_BLACK_AMOLED, SurfaceMode.DEEP_SLATE_DARK -> true
+                SurfaceMode.FROST_WHITE -> false
+                SurfaceMode.SYSTEM_ADAPTIVE -> systemDark
             }
 
             ShieldAwayTheme(
-                darkTheme = useDarkTheme,
+                darkTheme = resolvedDark,
                 dynamicColor = settings.dynamicColor,
+                surfaceMode = settings.surfaceMode,
+                colorPalette = settings.colorPalette,
+                isShieldActive = isVpnRunning,
+                glassBlurIntensity = settings.glassBlurIntensity,
+                glassTintIntensity = settings.glassTintIntensity,
+                amoledAmbientGlow = settings.amoledAmbientGlow,
+                reducedMotion = settings.reducedMotion,
             ) {
                 ShieldAwayRootScreen(viewModel = viewModel)
             }
@@ -191,9 +198,19 @@ private fun ShieldAwayRootScreen(viewModel: ShieldViewModel) {
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: TopLevelRoute.SHIELD.route
+    val showTopLevelNav = currentRoute != ROUTE_THEME_STUDIO
 
-    val navigateToTab: (TopLevelRoute) -> Unit = { target ->
-        navController.navigate(target.route) {
+    val destinations = TopLevelRoute.entries.map { dest ->
+        GlassNavDestination(
+            route = dest.route,
+            label = stringResource(dest.labelRes),
+            selectedIcon = dest.selectedIcon,
+            unselectedIcon = dest.unselectedIcon,
+        )
+    }
+
+    val navigateToRoute: (String) -> Unit = { route ->
+        navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true
             }
@@ -205,31 +222,19 @@ private fun ShieldAwayRootScreen(viewModel: ShieldViewModel) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
 
+        AmbientGlassBackdrop(modifier = Modifier.fillMaxSize())
+
         Scaffold(
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
-                if (!useRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ) {
-                        TopLevelRoute.entries.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val label = stringResource(dest.labelRes)
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTab(dest) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = label,
-                                    )
-                                },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("nav_tab_${dest.route}"),
-                            )
-                        }
-                    }
+                if (!useRail && showTopLevelNav) {
+                    LiquidGlassNavigationBar(
+                        destinations = destinations,
+                        currentRoute = currentRoute,
+                        onNavigate = { dest -> navigateToRoute(dest.route) },
+                    )
                 }
             },
         ) { innerPadding ->
@@ -238,28 +243,12 @@ private fun ShieldAwayRootScreen(viewModel: ShieldViewModel) {
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                if (useRail) {
-                    NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxHeight(),
-                    ) {
-                        TopLevelRoute.entries.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val label = stringResource(dest.labelRes)
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateToTab(dest) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = label,
-                                    )
-                                },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("nav_rail_${dest.route}"),
-                            )
-                        }
-                    }
+                if (useRail && showTopLevelNav) {
+                    LiquidGlassNavigationRail(
+                        destinations = destinations,
+                        currentRoute = currentRoute,
+                        onNavigate = { dest -> navigateToRoute(dest.route) },
+                    )
                 }
 
                 Box(
@@ -275,15 +264,31 @@ private fun ShieldAwayRootScreen(viewModel: ShieldViewModel) {
                         enterTransition = {
                             val from = TopLevelRoute.orderOf(initialState.destination.route)
                             val to = TopLevelRoute.orderOf(targetState.destination.route)
-                            ExpressiveMotion.screenEnter(forward = to >= from)
+                            ExpressiveMotion.screenEnter(
+                                forward = to >= from,
+                                reducedMotion = settings.reducedMotion,
+                            )
                         },
                         exitTransition = {
                             val from = TopLevelRoute.orderOf(initialState.destination.route)
                             val to = TopLevelRoute.orderOf(targetState.destination.route)
-                            ExpressiveMotion.screenExit(forward = to >= from)
+                            ExpressiveMotion.screenExit(
+                                forward = to >= from,
+                                reducedMotion = settings.reducedMotion,
+                            )
                         },
-                        popEnterTransition = { ExpressiveMotion.screenEnter(forward = false) },
-                        popExitTransition = { ExpressiveMotion.screenExit(forward = false) },
+                        popEnterTransition = {
+                            ExpressiveMotion.screenEnter(
+                                forward = false,
+                                reducedMotion = settings.reducedMotion,
+                            )
+                        },
+                        popExitTransition = {
+                            ExpressiveMotion.screenExit(
+                                forward = false,
+                                reducedMotion = settings.reducedMotion,
+                            )
+                        },
                     ) {
                         composable(TopLevelRoute.SHIELD.route) {
                             ShieldScreen(
@@ -301,10 +306,16 @@ private fun ShieldAwayRootScreen(viewModel: ShieldViewModel) {
                                 onReloadEngine = viewModel::reloadFilterEngine,
                                 onInspectDomain = viewModel::inspectDomain,
                                 onAddRule = { domain, type -> viewModel.addUserRule(domain, type) },
-                                onNavigateToAnalysis = { navigateToTab(TopLevelRoute.ANALYSIS) },
-                                onNavigateToFilters = { navigateToTab(TopLevelRoute.FILTERS) },
+                                onNavigateToAnalysis = { navigateToRoute(TopLevelRoute.ANALYSIS.route) },
+                                onNavigateToFilters = { navigateToRoute(TopLevelRoute.FILTERS.route) },
+                                onNavigateToThemeStudio = {
+                                    navController.navigate(ROUTE_THEME_STUDIO) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onSetDynamicColor = viewModel::setDynamicColor,
                                 onSetThemeMode = viewModel::setThemeMode,
+                                onSetSurfaceMode = viewModel::setSurfaceMode,
                                 onSetUpstreamDns = viewModel::setUpstreamDns,
                                 onSetZeroIpResponse = viewModel::setZeroIpResponse,
                             )
@@ -344,6 +355,20 @@ private fun ShieldAwayRootScreen(viewModel: ShieldViewModel) {
                                 rules = userRules,
                                 onAddRule = viewModel::addUserRule,
                                 onDeleteRule = viewModel::deleteUserRule,
+                            )
+                        }
+
+                        composable(ROUTE_THEME_STUDIO) {
+                            ThemeGlassStudioScreen(
+                                settings = settings,
+                                isShieldActive = isVpnRunning,
+                                onSetSurfaceMode = viewModel::setSurfaceMode,
+                                onSetColorPalette = viewModel::setColorPalette,
+                                onSetGlassBlurIntensity = viewModel::setGlassBlurIntensity,
+                                onSetGlassTintIntensity = viewModel::setGlassTintIntensity,
+                                onSetAmoledAmbientGlow = viewModel::setAmoledAmbientGlow,
+                                onSetReducedMotion = viewModel::setReducedMotion,
+                                onBack = { navController.popBackStack() },
                             )
                         }
                     }
