@@ -1,6 +1,6 @@
 {
   "name": "NoAdseva",
-  "description": "NoAdseva is a no-root Android DNS firewall for ads, trackers, and telemetry, with community host lists, custom rules, and on-device traffic insights.",
+  "description": "NoAdseva is a Material 3 Expressive Android ads blocker and trackers blocker powered by AdAway hosts lists, local DNS filtering, and real-time traffic analysis charts.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
